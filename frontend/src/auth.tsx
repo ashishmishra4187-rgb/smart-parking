@@ -8,7 +8,7 @@ const TOKEN_KEY = "parking_token"; // same key as in api.ts
 
 interface AuthValue {
   user: User | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, manager?: boolean) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
 }
@@ -56,8 +56,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(u);
   }
 
-  async function login(email: string, password: string) {
-    save(await api<AuthResponse>("/api/auth/login", { method: "POST", body: { email, password } }));
+  async function login(email: string, password: string, manager = false) {
+    const result = await api<AuthResponse>("/api/auth/login", { method: "POST", body: { email, password } });
+    if (manager && !["MANAGER", "ADMIN"].includes(result.role)) throw new Error("Choose Driver to sign in with this account.");
+    save(result);
   }
 
   async function register(name: string, email: string, password: string) {

@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "../api";
 import { useAuth } from "../auth";
 
+import AccountPaths from "../components/AccountPaths";
+
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -29,7 +31,8 @@ export default function Register() {
 
   return (
     <div className="card">
-      <h1>Create account</h1>
+      <h1>Create a driver account</h1>
+      <AccountPaths register/>
       <form onSubmit={onSubmit}>
         <label htmlFor="name">Name</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
