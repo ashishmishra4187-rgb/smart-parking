@@ -174,7 +174,7 @@ public class GateService {
         saveLog(s, plate, dir, "Stayed " + s.getDurationMinutes() + " minutes");
         notifications.create(vehicle.getUser(), "GATE_EXIT",
                 "Exit recorded for " + plate + ". You stayed " + s.getDurationMinutes() + " minutes.");
-        audit.log("gate", "EXIT", "session", s.getId(), "slot " + slot.getCode() + ", plate " + plate);
+        audit.log("gate", "EXIT", "session", s.getId(), "plate " + plate + (slot == null ? ", no bay assigned" : ", slot " + slot.getCode()));
         return finish(req, plate, dir, GateDecision.APPROVED, "Exit approved", false, null, s.slotCode());
     }
 

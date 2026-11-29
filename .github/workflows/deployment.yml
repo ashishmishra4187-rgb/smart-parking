@@ -23,6 +23,8 @@ jobs:
         run: |
           curl --retry 50 --retry-delay 2 --retry-all-errors -fsS http://localhost:8088/api/health | jq -e '.database == "UP"'
           curl -fsS http://localhost:8088/lots | grep -q 'id="root"'
+      - name: Simulate reserved and walk-in driver journeys
+        run: python3 .github/parking_journey.py
       - name: Run reservation and gate integration tests on an isolated database
         env:
           SPRING_DATASOURCE_USERNAME: parking
