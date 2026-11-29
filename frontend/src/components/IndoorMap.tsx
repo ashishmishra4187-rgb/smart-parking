@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLoad } from "../useLoad";
 import fallback from "../maps/campus.json";
 import { makeGraph, type Blueprint } from "../maps/campus";
 import "./navigation.css";
+import VehicleCamera from "./VehicleCamera";
 
-interface Props {lotId: string; bay: string; checkpoint?: string | null; parked?: boolean}
+interface Props {lotId: string; bay: string; checkpoint?: string | null; parked?: boolean; live?: boolean}
 
 type Graph = ReturnType<typeof makeGraph>;
 function maneuvers(path: string[], bay: string, points: Graph["points"]) {
@@ -67,12 +68,25 @@ function Guidance({start,bay,parked,checkpoint,graph}: {graph:Graph;start:string
   </section>;
 }
 
-export default function IndoorMap({lotId,bay,checkpoint,parked=false}:Props){
+export default function IndoorMap({lotId,bay,checkpoint,parked=false,live=false}:Props){
   const {data,error}=useLoad<{lotName:string; blueprint:Blueprint|null}>(`/api/parking/lots/${lotId}/blueprint`);
   const source=data?.blueprint ?? (data?.lotName==="Main Campus Lot"?fallback:null);
   const graph=useMemo(()=>source?makeGraph(source):null,[source]);
+  const [reading,setReading]=useState<{id:string;anchor?:string|null;lot:string;source:string}|null>(null);
+  const acceptMarker=useCallback((value:string)=>{
+    const prefix="parking:"+lotId+":";
+    if (!value.startsWith(prefix)) return;
+    const id=value.slice(prefix.length);
+    if (graph?.points.get(id)?.kind==="checkpoint") setReading({id,anchor:checkpoint,lot:lotId,source:"Vehicle camera"});
+  },[lotId,graph,checkpoint]);
   if(!data&&!error)return <p>Loading floor plan?</p>;
-  const start=checkpoint??graph?.entrance;
+  const local=live && !parked && reading?.lot===lotId && reading.anchor===checkpoint ? reading : null;
+  const start=local?.id??checkpoint??graph?.entrance;
   if(error||!graph||!start||!graph.bays.includes(bay)||!graph.points.has(start))return <p>Indoor directions are unavailable for this location.</p>;
-  return <Guidance key={start+":"+bay} graph={graph} start={start} bay={bay} parked={parked} checkpoint={Boolean(checkpoint)}/>;
+  return <><Guidance key={start+":"+bay} graph={graph} start={start} bay={bay} parked={parked} checkpoint={Boolean(checkpoint||local)}/>
+    {live && !parked && <><p aria-live="polite">{local ? local.source+" ? "+local.id : checkpoint ? "CCTV checkpoint ? "+checkpoint : "Starting at the entrance"}</p>
+      <VehicleCamera onMarker={acceptMarker}/>
+      <details><summary>Try a simulated checkpoint</summary><label>Map position <select value={local?.source==="Simulation"?local.id:""} onChange={e=>setReading(e.target.value?{id:e.target.value,anchor:checkpoint,lot:lotId,source:"Simulation"}:null)}>
+        <option value="">Use latest CCTV position</option>{Array.from(graph.points.values()).filter(n=>n.kind==="checkpoint").map(n=><option key={n.id} value={n.id}>{n.id} ? {graph.floorOf(n.id)}</option>)}</select></label></details></>}
+  </>;
 }

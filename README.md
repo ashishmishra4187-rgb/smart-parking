@@ -70,3 +70,7 @@ Drivers register their plate before using the cameras. They can hold a compatibl
 Run the existing OCR client with `--direction checkpoint` for an interior camera. Set `PARKING_CAMERA_LOT` to the lot ID, `PARKING_CAMERA_POSITION` to the section code for an aisle camera, or to the exact bay code for a bay-facing camera. Set `PARKING_CAMERA_KIND=bay` only for a camera whose detection area covers that individual bay. Configure the entry gate lot with `APP_GATE_LOTID` when there are multiple facilities.
 
 The cashier collects payment and records the amount under **Cashier**. The default tariff is INR 30 per started hour from entry, configurable with `APP_BILLING_HOURLYINR`. Recording payment freezes the amount. The exit camera must match the paid visit before its bay is released.
+
+### Vehicle-camera guidance
+
+In My visit, drivers can enable a browser-accessible camera to read QR signs at indoor checkpoints. Encode each sign as `parking:<lotId>:<checkpointId>` using the exact ID from that lot's blueprint. Use HTTPS or localhost and a browser supporting QR BarcodeDetector. Frames are processed on the device. A scan updates the route locally. A new CCTV checkpoint supersedes the previous local reading. The simulated checkpoint selector exercises the same map without changing the reservation, payment, or gate records.

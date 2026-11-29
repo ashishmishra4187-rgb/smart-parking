@@ -20,7 +20,7 @@ function DriverVisit({visit, reload}: {visit:Visit; reload:()=>void}) {
   return <article className="panel"><h2>{visit.plate}</h2>
     <p>{visit.paid ? "Paid · proceed to the exit camera" : "Pay at the cashier before exit"} · ₹{visit.rupees}</p>
     {error && <p role="alert">{error}</p>}
-    {visit.bay ? <IndoorMap lotId={String(visit.lotId)} bay={visit.bay} checkpoint={visit.checkpoint} parked={visit.parked}/> : !visit.paid && <>
+    {visit.bay ? <IndoorMap live lotId={String(visit.lotId)} bay={visit.bay} checkpoint={visit.checkpoint} parked={visit.parked}/> : !visit.paid && <>
       <h3>Choose your bay</h3>{slots && !slots.some(s=>s.status==="AVAILABLE") && <p>No bays currently available.</p>}
       <div className="zone-controls">{slots?.map(s=><button key={s.id} disabled={s.status!=="AVAILABLE"} onClick={()=>void choose(s.id)}>{s.code} · {s.slotType} · {s.status}</button>)}</div></>}
     {message && <p role="alert">{message}</p>}</article>;
