@@ -39,6 +39,11 @@ jobs:
           export PARKING_TEST_JDBC_URL=jdbc:postgresql://127.0.0.1:55447/parking_test_db
           export SPRING_DATASOURCE_URL="$PARKING_TEST_JDBC_URL"
           mvn -B -f backend/pom.xml verify
+      - name: Check mobile and desktop driver map rerouting
+        run: |
+          python3 -m venv "$RUNNER_TEMP/map-test"
+          "$RUNNER_TEMP/map-test/bin/pip" install playwright==1.55.0
+          "$RUNNER_TEMP/map-test/bin/python" .github/driver_map.py
       - name: Show service logs on failure
         if: failure()
         run: docker compose logs --tail=80
