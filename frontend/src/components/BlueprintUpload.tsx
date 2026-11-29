@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { api } from "../api";
 import type { Lot } from "../types";
 import type { Blueprint } from "../maps/campus";
@@ -28,6 +28,7 @@ export default function BlueprintUpload({lot}:{lot:Lot}) {
   }
   return <section><h3>{lot.name} · Indoor blueprint</h3>
     <p>Download the current map or campus example. Supply indoor x/y points, one entrance, camera checkpoints, every existing bay code and the lanes connecting them. Optional gateLatitude and gateLongitude set the outdoor driving destination.</p>
+    <p><a download href="/examples/two-floor-campus.json">Download two-floor campus blueprint</a></p>
     <button onClick={download}>Download blueprint or example</button>
     <label>Blueprint JSON<input type="file" accept=".json,application/json" onChange={e=>{setFile(e.target.files?.[0]??null);setMessage("")}}/></label>
     <button disabled={!file||busy} onClick={publish}>{busy?"Publishing…":"Publish blueprint"}</button>

@@ -14,11 +14,18 @@ import tools.jackson.databind.ObjectMapper;
 public class BlueprintController {
     public record Node(@NotBlank @Size(max=80) String id, @NotNull @Min(-100000) @Max(100000) Double x,
                        @NotNull @Min(-100000) @Max(100000) Double y,
-                       @NotNull @Pattern(regexp="entrance|junction|checkpoint|bay") String kind) {}
+                       @NotNull @Pattern(regexp="entrance|junction|checkpoint|bay") String kind, @Size(max=40) String floor) {
+        public Node(String id,Double x,Double y,String kind){this(id,x,y,kind,null);}
+        String level(){return floor==null?"Ground":floor;}
+    }
+    public record Ramp(@NotBlank String from,@NotBlank String to,boolean oneWay) {}
     public record Plan(@NotEmpty @Size(max=2000) List<@NotNull @Valid Node> nodes,
                        @NotEmpty @Size(max=6000) List<@NotNull @Size(min=2,max=2) List<@NotBlank String>> lanes,
                        @DecimalMin("-90") @DecimalMax("90") Double gateLatitude,
-                       @DecimalMin("-180") @DecimalMax("180") Double gateLongitude) {}
+                       @DecimalMin("-180") @DecimalMax("180") Double gateLongitude,
+                       @Size(max=2000) List<@NotNull @Valid Ramp> ramps) {
+        public Plan(List<Node> nodes,List<List<String>> lanes,Double lat,Double lon){this(nodes,lanes,lat,lon,null);}
+    }
     public record View(String lotName, Plan blueprint) {}
 
     private final ParkingLotRepository lots;
@@ -42,10 +49,13 @@ public class BlueprintController {
         var lot=lot(id);
         Map<String,Set<String>> graph=new HashMap<>();
         Set<String> locations=new HashSet<>(), bays=new HashSet<>();
+        Map<String,Node> byId=new HashMap<>();
         String entrance=null;
         for (Node n:plan.nodes()) {
             require(graph.put(n.id(),new HashSet<>())==null,"Duplicate point ID");
-            require(locations.add(n.x()+":"+n.y()),"Points must have distinct coordinates");
+            require(!n.level().isBlank(),"Give each floor a name");
+            byId.put(n.id(),n);
+            require(locations.add(n.level()+":"+n.x()+":"+n.y()),"Points must have distinct coordinates");
             if(n.kind().equals("entrance")) { require(entrance==null,"Provide one entrance"); entrance=n.id(); }
             if(n.kind().equals("bay")) bays.add(n.id());
         }
@@ -56,7 +66,15 @@ public class BlueprintController {
         for(var edge:plan.lanes()) {
             String a=edge.get(0), b=edge.get(1);
             require(!a.equals(b) && graph.containsKey(a) && graph.containsKey(b),"Invalid lane endpoints");
+            require(byId.get(a).level().equals(byId.get(b).level()),"Use a ramp between floors");
             graph.get(a).add(b); graph.get(b).add(a);
+        }
+        if(plan.ramps()!=null) for(Ramp ramp:plan.ramps()){
+            Node from=byId.get(ramp.from()), to=byId.get(ramp.to());
+            require(from!=null && to!=null && !from.level().equals(to.level()),"Ramp must connect two floors");
+            require(!bays.contains(from.id()) && !bays.contains(to.id()),"Ramp endpoints must be lane points");
+            graph.get(from.id()).add(to.id());
+            if(!ramp.oneWay()) graph.get(to.id()).add(from.id());
         }
         for(String bay:bays) require(graph.get(bay).size()==1,"A bay must end a lane");
         var reached=new HashSet<String>(); var queue=new ArrayDeque<String>(); queue.add(entrance);
