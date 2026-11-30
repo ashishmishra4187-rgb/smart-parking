@@ -1,0 +1,4 @@
+.lot-search { max-width: 36rem; display: grid; gap: .5rem; margin-top: 1.25rem; }
+.lot-search label { font-weight: 600; }
+.lot-search input { box-sizing: border-box; width: 100%; min-height: 44px; padding: .7rem 1rem; border: 1px solid #9bb6bf; border-radius: .6rem; background: #fff; color: #142a34; font: inherit; }
+.external-parking { overflow-wrap: anywhere; }
