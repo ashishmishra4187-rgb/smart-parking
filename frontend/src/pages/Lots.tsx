@@ -11,11 +11,13 @@ export default function Lots() {
 
   const [destination, setDestination] = useState("");
   const [places, setPlaces] = useState<{displayName: {text: string}; formattedAddress: string; googleMapsUri: string}[]>([]);
+  const [mapQuery, setMapQuery] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const version = useRef(0);
   async function findDestination() {
     const request = ++version.current;
+    setMapQuery(query);
     setBusy(true);
     setMessage("");
     setPlaces([]);
@@ -25,7 +27,7 @@ export default function Lots() {
       setPlaces(found);
       if (!found.length) setMessage("No places found. Try adding the city.");
     } catch {
-      if (request === version.current) setMessage("Google location search is unavailable. You can still open the search in Google Maps.");
+      // The destination map remains available when detailed address lookup is offline.
     } finally {
       if (request === version.current) setBusy(false);
     }
@@ -43,11 +45,19 @@ export default function Lots() {
         <form className="lot-search" role="search" onSubmit={e => {e.preventDefault(); if (!busy && query.length >= 2) void findDestination();}}>
           <label htmlFor="destination">Where are you going?</label>
           <input id="destination" type="search" placeholder="Search a mall, campus or address"
-            maxLength={160} value={destination} onChange={e => {version.current++; setDestination(e.target.value); setPlaces([]); setMessage(""); setBusy(false);}} />
+            maxLength={160} value={destination} onChange={e => {version.current++; setDestination(e.target.value); setMapQuery(""); setPlaces([]); setMessage(""); setBusy(false);}} />
           <button disabled={busy || query.length < 2}>{busy ? "Searching..." : "Search location"}</button>
         </form>
         {matches && (!query || matches.length > 0) && !error && <p role="status">{matches.reduce((sum, lot) => sum + lot.available, 0)} spaces available across {matches.length} {query ? "matching " : ""}{matches.length === 1 ? "lot" : "lots"}</p>}
       </header>
+      {mapQuery && <section className="lot" aria-label="Destination map">
+        <h2>Location search: {mapQuery}</h2>
+        <iframe title={"Google Maps search for " + mapQuery}
+          src={"https://maps.google.com/maps?output=embed&q=" + encodeURIComponent(mapQuery)}
+          width="100%" height="340" style={{border: 0}} referrerPolicy="strict-origin-when-cross-origin" />
+        <a target="_blank" rel="noopener noreferrer"
+          href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapQuery)}>Open destination in Google Maps</a>
+      </section>}
       {message && <p role="status">{message}</p>}
       {places.length > 0 && <section aria-label="Google Maps locations"><h2>Locations from Google Maps</h2>
         {places.map(place => <article className="lot" key={place.googleMapsUri}><strong>{place.displayName.text}</strong>
