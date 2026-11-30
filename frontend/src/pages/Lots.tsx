@@ -46,7 +46,7 @@ export default function Lots() {
             maxLength={160} value={destination} onChange={e => {version.current++; setDestination(e.target.value); setPlaces([]); setMessage(""); setBusy(false);}} />
           <button disabled={busy || query.length < 2}>{busy ? "Searching..." : "Search location"}</button>
         </form>
-        {matches && !error && <p role="status">{matches.reduce((sum, lot) => sum + lot.available, 0)} spaces available across {matches.length} {query ? "matching " : ""}{matches.length === 1 ? "lot" : "lots"}</p>}
+        {matches && (!query || matches.length > 0) && !error && <p role="status">{matches.reduce((sum, lot) => sum + lot.available, 0)} spaces available across {matches.length} {query ? "matching " : ""}{matches.length === 1 ? "lot" : "lots"}</p>}
       </header>
       {message && <p role="status">{message}</p>}
       {places.length > 0 && <section aria-label="Google Maps locations"><h2>Locations from Google Maps</h2>
@@ -56,7 +56,7 @@ export default function Lots() {
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!error && lots === null && <LoadingBox />}
       {!query && lots?.length === 0 && <EmptyBox>No parking lots have been set up yet.</EmptyBox>}
-      {query && !error && matches?.length === 0 && <EmptyBox>No connected parking lot matches your search.</EmptyBox>}
+      {query && !error && matches?.length === 0 && <EmptyBox>Live parking availability is unknown for this destination. No connected lot matches your search.</EmptyBox>}
       {query && <p className="external-parking"><a target="_blank" rel="noopener noreferrer"
         href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("parking near " + query)}>
         Find parking near {query} on Google Maps</a></p>}
