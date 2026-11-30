@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { api } from "../api";
+import { useRef, useState } from "react";
 import "./lot-search.css";
 import { Link } from "react-router-dom";
 import { EmptyBox, ErrorBox, LoadingBox } from "../components/Status";
@@ -9,6 +10,26 @@ export default function Lots() {
   const { data: lots, error, reload } = useLoad<Lot[]>("/api/parking/lots");
 
   const [destination, setDestination] = useState("");
+  const [places, setPlaces] = useState<{displayName: {text: string}; formattedAddress: string; googleMapsUri: string}[]>([]);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const version = useRef(0);
+  async function findDestination() {
+    const request = ++version.current;
+    setBusy(true);
+    setMessage("");
+    setPlaces([]);
+    try {
+      const found = await api<typeof places>("/api/parking/destinations?query=" + encodeURIComponent(query));
+      if (request !== version.current) return;
+      setPlaces(found);
+      if (!found.length) setMessage("No places found. Try adding the city.");
+    } catch {
+      if (request === version.current) setMessage("Google location search is unavailable. You can still open the search in Google Maps.");
+    } finally {
+      if (request === version.current) setBusy(false);
+    }
+  }
   const query = destination.trim();
   const terms = query.toLowerCase().split(/\s+/);
   const matches = lots?.filter(lot => {
@@ -19,20 +40,26 @@ export default function Lots() {
   return (
     <>
       <header className="night-hero"><small>SMART PARKING</small><h1>Find parking.</h1>
-        <div className="lot-search" role="search">
+        <form className="lot-search" role="search" onSubmit={e => {e.preventDefault(); if (!busy && query.length >= 2) void findDestination();}}>
           <label htmlFor="destination">Where are you going?</label>
           <input id="destination" type="search" placeholder="Search a mall, campus or address"
-            value={destination} onChange={e => setDestination(e.target.value)} />
-        </div>
+            maxLength={160} value={destination} onChange={e => {version.current++; setDestination(e.target.value); setPlaces([]); setMessage(""); setBusy(false);}} />
+          <button disabled={busy || query.length < 2}>{busy ? "Searching..." : "Search location"}</button>
+        </form>
         {matches && !error && <p role="status">{matches.reduce((sum, lot) => sum + lot.available, 0)} spaces available across {matches.length} {query ? "matching " : ""}{matches.length === 1 ? "lot" : "lots"}</p>}
       </header>
+      {message && <p role="status">{message}</p>}
+      {places.length > 0 && <section aria-label="Google Maps locations"><h2>Locations from Google Maps</h2>
+        {places.map(place => <article className="lot" key={place.googleMapsUri}><strong>{place.displayName.text}</strong>
+          <p>{place.formattedAddress}</p><a href={place.googleMapsUri} target="_blank" rel="noopener noreferrer">View location on Google Maps</a></article>)}
+      </section>}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!error && lots === null && <LoadingBox />}
       {!query && lots?.length === 0 && <EmptyBox>No parking lots have been set up yet.</EmptyBox>}
-      {query && !error && matches?.length === 0 && <EmptyBox>No connected parking lot matches ?{query}?.</EmptyBox>}
+      {query && !error && matches?.length === 0 && <EmptyBox>No connected parking lot matches your search.</EmptyBox>}
       {query && <p className="external-parking"><a target="_blank" rel="noopener noreferrer"
         href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("parking near " + query)}>
-        Find parking near {query} on Google Maps ?</a></p>}
+        Find parking near {query} on Google Maps</a></p>}
       {matches?.map((lot) => {
         const pct = lot.total === 0 ? 0 : Math.round((100 * lot.available) / lot.total);
         return (
@@ -40,7 +67,7 @@ export default function Lots() {
             <Link to={`/lots/${lot.id}`}><strong>{lot.name}</strong></Link>
             {lot.address && <span> ({lot.address})</span>}
             <p>{typeof lot.gateLatitude === "number" && typeof lot.gateLongitude === "number"
-              ? <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${lot.gateLatitude},${lot.gateLongitude}&travelmode=driving&dir_action=navigate`}>Navigate to entrance ?</a>
+              ? <a target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${lot.gateLatitude},${lot.gateLongitude}&travelmode=driving&dir_action=navigate`}>Navigate to entrance</a>
               : "Entrance GPS pin pending"}</p>
             <div className="bar">
               <div className="fill" style={{ width: `${pct}%` }} />
