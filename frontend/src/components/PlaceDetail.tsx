@@ -7,6 +7,16 @@ const dwarka: Photo[] = [
   {"url": "/venues/dwarka/campus-courtyard.webp", "title": "Academic buildings and central courtyard, Dwarka Campus", "credit": "GGSIPU, Annual Accounts 2025-26 (cover photograph)", "source": "https://www.ipu.ac.in/naac/3_AnnualReports/balance-sheet/Annual%20Account%20%28FY2025-26%29%20Without_CA-compressed.pdf#page=1"},
 ];
 
+const campusPhotos: Record<string, Photo[]> = {
+  "Guru Gobind Singh Indraprastha University - Dwarka Campus": dwarka,
+  "Guru Gobind Singh Indraprastha University - East Delhi Campus": [{
+    url: "/venues/east-delhi/exterior.webp",
+    title: "Front of the East Delhi Campus building in Surajmal Vihar",
+    credit: "Guru Gobind Singh Indraprastha University, 2025 brochure",
+    source: "https://www.ipu.ac.in/Pubinfo2025/nt240725242%20%281%29.pdf#page=1",
+  }],
+};
+
 interface CommonsFile {
   title: string;
   imageinfo?: { thumburl?: string; descriptionurl: string; mime: string; extmetadata?: Record<string,{value:string}> }[];
@@ -60,8 +70,8 @@ async function googlePhotos(place: Destination, signal: AbortSignal): Promise<Ph
 }
 
 export default function PlaceDetail({place}:{place:Destination}) {
-  const campus = place.displayName.text === "Guru Gobind Singh Indraprastha University - Dwarka Campus";
-  const [photos,setPhotos] = useState<Photo[]>(campus ? dwarka : []);
+  const campus = campusPhotos[place.displayName.text];
+  const [photos,setPhotos] = useState<Photo[]>(campus ?? []);
   useEffect(() => {
 
     const controller = new AbortController();
