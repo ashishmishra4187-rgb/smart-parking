@@ -18,3 +18,8 @@
 .place-caption h2 { margin: 0 0 .5rem; }
 .place-caption p { margin: 0; }
 @media(max-width:600px) { .place-gallery { display: flex; overflow-x:auto; scroll-snap-type:x mandatory; } .place-gallery figure { flex:0 0 92%; scroll-snap-align:start; } .place-gallery figure:only-child { flex-basis:100%; } }
+.place-gallery { display:flex; overflow-x:auto; scroll-snap-type:x proximity; }
+.place-gallery figure { flex:0 0 min(86%,38rem); scroll-snap-align:start; }
+.place-gallery figure:only-child { flex-basis:100%; }
+.photo-credits { margin:0 1.5rem 1rem; font-size:.8rem; }
+.photo-credits summary { cursor:pointer; }
