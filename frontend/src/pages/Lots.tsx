@@ -1,5 +1,4 @@
-import { matchingLandmarks, type Destination } from "../maps/destinations";
-import { api } from "../api";
+import { liveSuggestions, matchingLandmarks, type Destination } from "../maps/destinations";
 import { useEffect, useState } from "react";
 import "./lot-search.css";
 import { Link } from "react-router-dom";
@@ -16,21 +15,22 @@ export default function Lots() {
   const query = destination.trim();
   const [message, setMessage] = useState("");
   useEffect(() => {
-    if (query.length < 2 || selected) return;
-    let active = true;
+    if (!query || selected) return;
+    const controller = new AbortController();
     const local = matchingLandmarks(query);
     setPlaces(local);
     const timer = setTimeout(async () => {
       try {
-        const found = await api<Destination[]>("/api/parking/destinations?query=" + encodeURIComponent(query));
-        if (!active) return;
-        setPlaces(found.length ? found : local);
+        const found = await liveSuggestions(query, controller.signal);
+        if (controller.signal.aborted) return;
+        const unique = new Map([...local, ...found].map(place => [place.googleMapsUri, place]));
+        setPlaces([...unique.values()]);
         if (!found.length && !local.length) setMessage("No matching places. Try a name and city.");
       } catch {
-        if (active && !local.length) setMessage("No saved match. Live place search is currently unavailable.");
+        if (!controller.signal.aborted && !local.length) setMessage("No saved match. Live place search is currently unavailable.");
       }
-    }, 450);
-    return () => { active = false; clearTimeout(timer); };
+    }, 250);
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [query, selected]);
   const terms = query.toLowerCase().split(/\s+/);
   const matches = lots?.filter(lot => {
@@ -50,6 +50,7 @@ export default function Lots() {
               <strong>{place.displayName.text}</strong><span>{place.formattedAddress}</span>
             </button></li>)}
           </ul>}
+          {!selected && places.length > 0 && <small>Place suggestions from Esri and the local directory</small>}
         </div>
         {matches && (!query || matches.length > 0) && !error && <p role="status">{matches.reduce((sum, lot) => sum + lot.available, 0)} spaces available across {matches.length} {query ? "matching " : ""}{matches.length === 1 ? "lot" : "lots"}</p>}
       </header>

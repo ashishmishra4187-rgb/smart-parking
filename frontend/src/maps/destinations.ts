@@ -24,3 +24,18 @@ export function matchingLandmarks(query: string): Destination[] {
     googleMapsUri: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + ", " + address),
   }));
 }
+export async function liveSuggestions(query: string, signal: AbortSignal): Promise<Destination[]> {
+  const params = new URLSearchParams({
+    text: query, countryCode: "IND", location: "77.2,28.6",
+    category: "POI,Address,Populated Place", maxSuggestions: "12", f: "json",
+  });
+  const response = await fetch("https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/suggest?" + params, { signal });
+  if (!response.ok) throw new Error("Location service unavailable");
+  const data = await response.json() as { suggestions?: {text: string; isCollection: boolean}[] };
+  if (!Array.isArray(data.suggestions)) throw new Error("Location service unavailable");
+  return data.suggestions.filter(item => !item.isCollection).slice(0, 6).map(item => {
+    const [name, ...address] = item.text.split(", ");
+    return {displayName: {text: name}, formattedAddress: address.join(", "),
+      googleMapsUri: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(item.text)};
+  });
+}
