@@ -12,6 +12,7 @@ export default function Lots() {
   const [destination, setDestination] = useState("");
   const [places, setPlaces] = useState<Destination[]>([]);
   const [selected, selectPlace] = useState<Destination | null>(null);
+  const [directoryOnly, setDirectoryOnly] = useState(false);
   const query = destination.trim();
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -19,6 +20,11 @@ export default function Lots() {
     const controller = new AbortController();
     const local = matchingLandmarks(query);
     setPlaces(local);
+    setMessage("");
+    if (directoryOnly) {
+      if (!local.length) setMessage("No source-checked listing matches this search.");
+      return;
+    }
     const timer = setTimeout(async () => {
       try {
         const found = await liveSuggestions(query, controller.signal);
@@ -31,7 +37,7 @@ export default function Lots() {
       }
     }, 250);
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [query, selected]);
+  }, [query, selected, directoryOnly]);
   const terms = query.toLowerCase().split(/\s+/);
   const matches = lots?.filter(lot => {
     const location = [lot.name, lot.address].join(" ").toLowerCase();
@@ -45,9 +51,10 @@ export default function Lots() {
           <label htmlFor="destination">Where are you going?</label>
           <input id="destination" type="search" placeholder="Search a place, café or neighbourhood"
             maxLength={160} value={destination} onChange={e => {setDestination(e.target.value); selectPlace(null); setPlaces([]); setMessage("");}} />
+          <label><input type="checkbox" checked={directoryOnly} onChange={e => {setDirectoryOnly(e.target.checked); selectPlace(null);}} /> Only places with a source-checked address</label>
           {!selected && places.length > 0 && <ul className="place-results" aria-label="Matching places">
             {places.map(place => <li key={place.googleMapsUri}><button type="button" onClick={() => selectPlace(place)}>
-              <strong>{place.displayName.text}</strong><span>{place.formattedAddress}</span>
+              <strong>{place.displayName.text}</strong><span>{place.formattedAddress}</span><small>{place.sourceUrl ? "Source-checked address" : "Esri listing"}</small>
             </button></li>)}
           </ul>}
           {!selected && places.length > 0 && <small>Place suggestions from Esri and the local directory</small>}
@@ -55,7 +62,7 @@ export default function Lots() {
         {matches && (!query || matches.length > 0) && !error && <p role="status">{matches.reduce((sum, lot) => sum + lot.available, 0)} spaces available across {matches.length} {query ? "matching " : ""}{matches.length === 1 ? "lot" : "lots"}</p>}
       </header>
       {selected && <article className="lot"><h2>{selected.displayName.text}</h2>
-        <p>{selected.formattedAddress}</p><a target="_blank" rel="noopener noreferrer" href={selected.googleMapsUri}>Open in Google Maps</a>
+        <p>{selected.formattedAddress}</p>{selected.sourceUrl && <p><a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer">Check the address source</a></p>}<a target="_blank" rel="noopener noreferrer" href={selected.googleMapsUri}>Open in Google Maps</a>
         <button onClick={() => selectPlace(null)}>Back to results</button>
       </article>}
       {message && <p role="status">{message}</p>}

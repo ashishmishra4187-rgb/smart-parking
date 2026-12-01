@@ -7,3 +7,4 @@
 .place-results button { display: grid; gap: .25rem; width: 100%; text-align: left; padding: .8rem 1rem; border: 0; border-radius: 0; color: #17303e; background: white; }
 .place-results button:hover, .place-results button:focus-visible { background: #e3f6f6; }
 .place-results span { font-size: .9rem; }
+.lot-search input[type="checkbox"] { width: auto; min-height: auto; }
