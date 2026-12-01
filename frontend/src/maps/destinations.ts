@@ -6,7 +6,12 @@ export interface Destination {
 }
 
 // Local landmarks keep these branches searchable when Places is unavailable.
+const university = "Guru Gobind Singh Indraprastha University";
+// Official campus directory: https://www.ipu.ac.in/Campusmain.php
 const branches = [
+  { category: "university GGSIPU IPU campus", name: university + " - Dwarka Campus", address: "Sector 16-C, Dwarka, New Delhi 110078" },
+  { category: "university GGSIPU IPU campus", name: university + " - East Delhi Campus", address: "Surajmal Vihar, Delhi 110092" },
+  { category: "university GGSIPU IPU campus", name: university + " - North Campus", address: "Narela, Delhi 110040" },
   { category: "mall", name: "DLF Mall of India", address: "Plot M-03, Sector 18, Noida", latitude: 28.567190, longitude: 77.320892 },
   { category: "mall", name: "DLF Promenade", address: "Vasant Kunj, New Delhi", latitude: 28.5427817, longitude: 77.1555187 },
   { category: "cafe coffee", name: "Blue Tokai Coffee Roasters", address: "P/9, Ground Floor, Sector 18, Noida" },
@@ -33,7 +38,7 @@ export async function liveSuggestions(query: string, signal: AbortSignal): Promi
   if (!response.ok) throw new Error("Location service unavailable");
   const data = await response.json() as { suggestions?: {text: string; isCollection: boolean}[] };
   if (!Array.isArray(data.suggestions)) throw new Error("Location service unavailable");
-  return data.suggestions.filter(item => !item.isCollection).slice(0, 6).map(item => {
+  return data.suggestions.filter(item => !item.isCollection && item.text.split(",")[0].trim().toLowerCase() !== university.toLowerCase()).slice(0, 6).map(item => {
     const [name, ...address] = item.text.split(", ");
     return {displayName: {text: name}, formattedAddress: address.join(", "),
       googleMapsUri: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(item.text)};
