@@ -1,6 +1,6 @@
 import { matchingLandmarks, type Destination } from "../maps/destinations";
 import { api } from "../api";
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import "./lot-search.css";
 import { Link } from "react-router-dom";
 import { EmptyBox, ErrorBox, LoadingBox } from "../components/Status";
@@ -13,35 +13,25 @@ export default function Lots() {
   const [destination, setDestination] = useState("");
   const [places, setPlaces] = useState<Destination[]>([]);
   const [selected, selectPlace] = useState<Destination | null>(null);
-  const mapQuery = selected?.location ? selected.location.latitude + "," + selected.location.longitude : "";
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const version = useRef(0);
-  async function findDestination() {
-    const request = ++version.current;
-    selectPlace(null);
-    setBusy(true);
-    setMessage("");
-    setPlaces([]);
-    const resolve = (items: Destination[]) => {
-      setPlaces(items);
-      selectPlace(items.length === 1 ? items[0] : null);
-    };
-    const local = matchingLandmarks(query);
-    try {
-      const found = await api<typeof places>("/api/parking/destinations?query=" + encodeURIComponent(query));
-      if (request !== version.current) return;
-      resolve(found.length ? found : local);
-      if (!found.length && !local.length) setMessage("No places found. Try adding the city.");
-    } catch {
-      if (request !== version.current) return;
-      resolve(local);
-      if (!local.length) setMessage("Exact location lookup is unavailable. Search the destination in Google Maps.");
-    } finally {
-      if (request === version.current) setBusy(false);
-    }
-  }
   const query = destination.trim();
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (query.length < 2 || selected) return;
+    let active = true;
+    const local = matchingLandmarks(query);
+    setPlaces(local);
+    const timer = setTimeout(async () => {
+      try {
+        const found = await api<Destination[]>("/api/parking/destinations?query=" + encodeURIComponent(query));
+        if (!active) return;
+        setPlaces(found.length ? found : local);
+        if (!found.length && !local.length) setMessage("No matching places. Try a name and city.");
+      } catch {
+        if (active && !local.length) setMessage("No saved match. Live place search is currently unavailable.");
+      }
+    }, 450);
+    return () => { active = false; clearTimeout(timer); };
+  }, [query, selected]);
   const terms = query.toLowerCase().split(/\s+/);
   const matches = lots?.filter(lot => {
     const location = [lot.name, lot.address].join(" ").toLowerCase();
@@ -51,35 +41,27 @@ export default function Lots() {
   return (
     <>
       <header className="night-hero"><small>SMART PARKING</small><h1>Find parking.</h1>
-        <form className="lot-search" role="search" onSubmit={e => {e.preventDefault(); if (!busy && query.length >= 2) void findDestination();}}>
+        <div className="lot-search" role="search">
           <label htmlFor="destination">Where are you going?</label>
-          <input id="destination" type="search" placeholder="Search a mall, campus or address"
-            maxLength={160} value={destination} onChange={e => {version.current++; setDestination(e.target.value); selectPlace(null); setPlaces([]); setMessage(""); setBusy(false);}} />
-          <button disabled={busy || query.length < 2}>{busy ? "Searching..." : "Search location"}</button>
-        </form>
+          <input id="destination" type="search" placeholder="Search a place, café or neighbourhood"
+            maxLength={160} value={destination} onChange={e => {setDestination(e.target.value); selectPlace(null); setPlaces([]); setMessage("");}} />
+          {!selected && places.length > 0 && <ul className="place-results" aria-label="Matching places">
+            {places.map(place => <li key={place.googleMapsUri}><button type="button" onClick={() => selectPlace(place)}>
+              <strong>{place.displayName.text}</strong><span>{place.formattedAddress}</span>
+            </button></li>)}
+          </ul>}
+        </div>
         {matches && (!query || matches.length > 0) && !error && <p role="status">{matches.reduce((sum, lot) => sum + lot.available, 0)} spaces available across {matches.length} {query ? "matching " : ""}{matches.length === 1 ? "lot" : "lots"}</p>}
       </header>
-      {mapQuery && <section className="lot" aria-label="Destination map">
-        <h2>{selected?.displayName.text}</h2>
-        <p>{selected?.formattedAddress}</p>
-        <iframe title={"Location of " + selected?.displayName.text}
-          src={"https://maps.google.com/maps?output=embed&z=17&q=" + encodeURIComponent(mapQuery)}
-          width="100%" height="340" style={{border: 0}} referrerPolicy="strict-origin-when-cross-origin" />
-        <a target="_blank" rel="noopener noreferrer"
-          href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapQuery)}>Open destination in Google Maps</a>
-      </section>}
+      {selected && <article className="lot"><h2>{selected.displayName.text}</h2>
+        <p>{selected.formattedAddress}</p><a target="_blank" rel="noopener noreferrer" href={selected.googleMapsUri}>Open in Google Maps</a>
+        <button onClick={() => selectPlace(null)}>Back to results</button>
+      </article>}
       {message && <p role="status">{message}</p>}
-      {places.length > 0 && <section aria-label="Google Maps locations"><h2>{places.length > 1 ? "Choose a location" : "Matching location"}</h2>
-        {places.map(place => <article className="lot" key={place.googleMapsUri}><strong>{place.displayName.text}</strong>
-          <p>{place.formattedAddress}</p>{place.location && <button onClick={() => selectPlace(place)}>Show on map</button>} <a href={place.googleMapsUri} target="_blank" rel="noopener noreferrer">View location on Google Maps</a></article>)}
-      </section>}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!error && lots === null && <LoadingBox />}
       {!query && lots?.length === 0 && <EmptyBox>No parking lots have been set up yet.</EmptyBox>}
-      {query && !error && matches?.length === 0 && <EmptyBox>Live parking availability is unknown for this destination. No connected lot matches your search.</EmptyBox>}
-      {query && <p className="external-parking"><a target="_blank" rel="noopener noreferrer"
-        href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(query)}>
-        Search for {query} on Google Maps</a></p>}
+      {selected && !error && matches?.length === 0 && <EmptyBox>Live parking availability is unknown for this destination. No connected lot matches your search.</EmptyBox>}
       {matches?.map((lot) => {
         const pct = lot.total === 0 ? 0 : Math.round((100 * lot.available) / lot.total);
         return (
