@@ -4,11 +4,9 @@ import type { Destination } from "../maps/destinations";
 
 interface Photo { url: string; title: string; credit: string; source: string; authors?: { displayName: string; uri?: string }[] }
 const dwarka: Photo[] = [
-  {url:"/venues/dwarka/block-c.webp", title:"Block C at Dwarka Campus", credit:"ThePerfectYellow · CC BY 4.0", source:"https://commons.wikimedia.org/wiki/File:GGSIPU_Campus_Block_C.jpg"},
-  {url:"/venues/dwarka/cafeteria.webp", title:"Dwarka Campus cafeteria", credit:"Bill william compton · CC BY-SA 3.0", source:"https://commons.wikimedia.org/wiki/File:GGSIPU_Dwarka_campus%27s_cafetaria.jpg"},
-  {"url": "/venues/dwarka/13318029.webp", "title": "Hostel buildings during construction", "credit": "Bill william compton - CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:GGSIPU_hostels_(under_construction).jpg"},
-  {"url": "/venues/dwarka/14595035.webp", "title": "Campus hostels in 2010", "credit": "Bill william compton - CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:GGSIPU_hostels_in_2010.png"},
-  {"url": "/venues/dwarka/26459259.webp", "title": "Campus shopping complex", "credit": "Kmr ashish - CC BY-SA 3.0", "source": "https://commons.wikimedia.org/wiki/File:Indian_Bank_at_University%27s_Shopping_Complex.jpg"},
+  {"url": "/venues/dwarka/tiranga-2026-6.webp", "title": "Campus grounds during the Tiranga Yatra (August 2026)", "credit": "GGSIPU, August 2026", "source": "https://www.ipu.ac.in/banner/images/6.jpg"},
+  {"url": "/venues/dwarka/tiranga-2026-5.webp", "title": "Tiranga Yatra gathering at Dwarka (August 2026)", "credit": "GGSIPU, August 2026", "source": "https://www.ipu.ac.in/banner/images/5.jpg"},
+  {"url": "/venues/dwarka/tiranga-2026-4.webp", "title": "Flag procession on campus (August 2026)", "credit": "GGSIPU, August 2026", "source": "https://www.ipu.ac.in/banner/images/4.jpg"},
 ];
 
 interface CommonsFile {
@@ -70,9 +68,10 @@ export default function PlaceDetail({place}:{place:Destination}) {
 
     const controller = new AbortController();
     async function load() {
+      if (campus) return; // The official dated gallery takes precedence over undated provider photos.
       const google = await googlePhotos(place,controller.signal).catch(() => []);
       if (controller.signal.aborted) return;
-      const items = google.length ? google : campus ? dwarka : await nearbyPhotos(place,controller.signal);
+      const items = google.length ? google : await nearbyPhotos(place,controller.signal);
       if (!controller.signal.aborted) setPhotos(items);
     }
     void load().catch(() => {});
