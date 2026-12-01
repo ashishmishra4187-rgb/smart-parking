@@ -23,19 +23,23 @@ interface CommonsFile {
 }
 
 async function nearbyPhotos(place: Destination, signal: AbortSignal): Promise<Photo[]> {
-  if (!place.location) return [];
-  const params = new URLSearchParams({ action:"query", format:"json", origin:"*", generator:"geosearch",
-    ggscoord:place.location.latitude+"|"+place.location.longitude, ggsradius:"200", ggsnamespace:"6", ggslimit:"100",
-    prop:"imageinfo", iiprop:"url|mime|extmetadata", iiurlwidth:"960" });
-  const response = await fetch("https://commons.wikimedia.org/w/api.php?"+params, {signal});
-  if (!response.ok) return [];
-  const files: Record<string,CommonsFile> = (await response.json()).query?.pages ?? {};
   const normalize = (text:string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
   const name = normalize(place.displayName.text);
   if (name.length < 5) return [];
+  const params = new URLSearchParams({ action:"query", format:"json", origin:"*", generator:"search",
+    gsrsearch:name, gsrnamespace:"6", gsrlimit:"30", prop:"imageinfo", iiprop:"url|mime|extmetadata", iiurlwidth:"960" });
+  const response = await fetch("https://commons.wikimedia.org/w/api.php?"+params, {signal});
+  if (!response.ok) return [];
+  const files: Record<string,CommonsFile> = (await response.json()).query?.pages ?? {};
   return Object.values(files).flatMap(file => {
     const info = file.imageinfo?.[0];
-    if (!info?.thumburl || info.mime !== "image/jpeg" || !normalize(file.title).includes(name)) return [];
+    const title = normalize(file.title);
+    if (!info?.thumburl || info.mime !== "image/jpeg") return [];
+    const tokens = title.split(" ");
+    if (!name.split(" ").every(word => tokens.includes(word))) return [];
+    // Chain venues can share a name across branches; require the selected sector.
+    const sector = place.formattedAddress.match(/sector[ -]+(\d+)/i);
+    if (sector && /coffee roasters/i.test(name) && !title.includes("sector "+sector[1])) return [];
     const meta = info.extmetadata;
     const artist = new DOMParser().parseFromString(meta?.Artist?.value ?? "", "text/html").body.textContent;
     const license = meta?.LicenseShortName?.value;
@@ -77,7 +81,8 @@ export default function PlaceDetail({place}:{place:Destination}) {
     const controller = new AbortController();
     async function load() {
       if (campus) return; // The official dated gallery takes precedence over undated provider photos.
-      const google = await googlePhotos(place,controller.signal).catch(() => []);
+      const google = import.meta.env.VITE_ENABLE_GOOGLE_PHOTOS === "true"
+        ? await googlePhotos(place,controller.signal).catch(() => []) : [];
       if (controller.signal.aborted) return;
       const items = google.length ? google : await nearbyPhotos(place,controller.signal);
       if (!controller.signal.aborted) setPhotos(items);
