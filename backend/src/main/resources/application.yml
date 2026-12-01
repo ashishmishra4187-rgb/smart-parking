@@ -25,3 +25,11 @@ app:
     predicted: 0.20
     type-match: 0.15
     route: 0.10
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+    import:
+      - "optional:file:../.env[.properties]"
+      - "optional:file:./.env[.properties]"
