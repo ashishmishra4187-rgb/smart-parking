@@ -32,6 +32,33 @@ public class DestinationController {
         google = RestClient.builder().requestFactory(factory).baseUrl("https://places.googleapis.com").build();
     }
 
+    public record Author(String displayName, String uri) {}
+    public record Photo(String name, List<Author> authorAttributions) {}
+    public record Venue(Name displayName, String formattedAddress, Location location, List<Photo> photos) {}
+    public record Venues(List<Venue> places) {}
+    public record Media(String photoUri) {}
+
+    @GetMapping("/api/parking/venue-photos")
+    public List<Venue> venues(@RequestParam String query) {
+        if (query.isBlank() || query.length() > 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (key.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        Venues response = google.post().uri("/v1/places:searchText").contentType(MediaType.APPLICATION_JSON)
+                .header("X-Goog-Api-Key", key)
+                .header("X-Goog-FieldMask", "places.displayName,places.formattedAddress,places.location,places.photos")
+                .body(Map.of("textQuery", query, "regionCode", "IN", "pageSize", 3))
+                .retrieve().body(Venues.class);
+        return response == null || response.places() == null ? List.of() : response.places();
+    }
+
+    @GetMapping("/api/parking/venue-photo-media")
+    public Media media(@RequestParam String name) {
+        if (name.length() > 4096 || !name.matches("places/[A-Za-z0-9_-]+/photos/[A-Za-z0-9_-]+"))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (key.isBlank()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+        return google.get().uri("/v1/" + name + "/media?maxWidthPx=1200&skipHttpRedirect=true")
+                .header("X-Goog-Api-Key", key).retrieve().body(Media.class);
+    }
+
     @GetMapping("/api/parking/destinations")
     public List<Place> search(@RequestParam String query) {
         String term = query.strip();
