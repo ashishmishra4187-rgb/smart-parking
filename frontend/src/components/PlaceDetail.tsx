@@ -4,9 +4,7 @@ import type { Destination } from "../maps/destinations";
 
 interface Photo { url: string; title: string; credit: string; source: string; authors?: { displayName: string; uri?: string }[] }
 const dwarka: Photo[] = [
-  {"url": "/venues/dwarka/tiranga-2026-6.webp", "title": "Campus grounds during the Tiranga Yatra (August 2026)", "credit": "GGSIPU, August 2026", "source": "https://www.ipu.ac.in/banner/images/6.jpg"},
-  {"url": "/venues/dwarka/tiranga-2026-5.webp", "title": "Tiranga Yatra gathering at Dwarka (August 2026)", "credit": "GGSIPU, August 2026", "source": "https://www.ipu.ac.in/banner/images/5.jpg"},
-  {"url": "/venues/dwarka/tiranga-2026-4.webp", "title": "Flag procession on campus (August 2026)", "credit": "GGSIPU, August 2026", "source": "https://www.ipu.ac.in/banner/images/4.jpg"},
+  {"url": "/venues/dwarka/campus-courtyard.webp", "title": "Academic buildings and central courtyard, Dwarka Campus", "credit": "GGSIPU, Annual Accounts 2025-26 (cover photograph)", "source": "https://www.ipu.ac.in/naac/3_AnnualReports/balance-sheet/Annual%20Account%20%28FY2025-26%29%20Without_CA-compressed.pdf#page=1"},
 ];
 
 interface CommonsFile {
