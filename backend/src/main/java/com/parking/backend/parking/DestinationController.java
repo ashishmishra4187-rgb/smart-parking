@@ -17,7 +17,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 public class DestinationController {
     public record Name(String text) {}
-    public record Place(Name displayName, String formattedAddress, String googleMapsUri) {}
+    public record Location(double latitude, double longitude) {}
+    public record Place(Name displayName, String formattedAddress, String googleMapsUri, Location location) {}
     public record Results(List<Place> places) {}
 
     private final RestClient google;
@@ -42,7 +43,7 @@ public class DestinationController {
             Results result = google.post().uri("/v1/places:searchText")
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("X-Goog-Api-Key", key)
-                    .header("X-Goog-FieldMask", "places.displayName,places.formattedAddress,places.googleMapsUri")
+                    .header("X-Goog-FieldMask", "places.displayName,places.formattedAddress,places.googleMapsUri,places.location")
                     .body(Map.of("textQuery", term, "regionCode", "IN", "pageSize", 5))
                     .retrieve().body(Results.class);
             return result == null || result.places() == null ? List.of() : result.places();
