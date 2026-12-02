@@ -25,3 +25,4 @@
 .photo-credits summary { cursor:pointer; }
 .place-results button:has(.place-thumb) { grid-template-columns:4.5rem minmax(0,1fr); column-gap:.85rem; }
 .place-results .place-thumb { grid-column:1; grid-row:1 / span 3; align-self:center; width:4.5rem; height:4.5rem; border-radius:.55rem; object-fit:cover; }
+.place-back { margin-bottom: .75rem; min-height: 44px; }

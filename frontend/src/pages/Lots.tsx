@@ -48,6 +48,14 @@ export default function Lots() {
 
   return (
     <>
+      {selected && <button type="button" className="place-back" onClick={() => {
+        selectPlace(null);
+        setDestination("");
+        setPlaces([]);
+        setMessage("");
+        setDirectoryOnly(false);
+        window.scrollTo(0, 0);
+      }}><span aria-hidden="true">&larr;</span> Back to home</button>}
       <header className="night-hero"><small>SMART PARKING</small><h1>Find parking.</h1>
         <div className="lot-search" role="search">
           <label htmlFor="destination">Where are you going?</label>
