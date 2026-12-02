@@ -1,3 +1,4 @@
+import PlaceThumbnail from "../components/PlaceThumbnail";
 import PlaceDetail from "../components/PlaceDetail";
 import { liveSuggestions, matchingLandmarks, type Destination } from "../maps/destinations";
 import { useEffect, useState } from "react";
@@ -55,7 +56,7 @@ export default function Lots() {
           {!selected && <label><input type="checkbox" checked={directoryOnly} onChange={e => {setDirectoryOnly(e.target.checked); selectPlace(null);}} /> Only places with a source-checked address</label>}
           {!selected && places.length > 0 && <ul className="place-results" aria-label="Matching places">
             {places.map(place => <li key={place.googleMapsUri}><button type="button" onClick={() => selectPlace(place)}>
-              <strong>{place.displayName.text}</strong><span>{place.formattedAddress}</span><small>{place.sourceUrl ? "Source-checked address" : "Esri listing"}</small>
+              <PlaceThumbnail place={place}/><strong>{place.displayName.text}</strong><span>{place.formattedAddress}</span><small>{place.sourceUrl ? "Source-checked address" : "Esri listing"}</small>
             </button></li>)}
           </ul>}
           {!selected && places.length > 0 && <small>Place suggestions from Esri and the local directory</small>}
